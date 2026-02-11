@@ -1,0 +1,2616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>工作追踪与提醒系统 - 桌面通知版</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 数据压缩库 -->
+    <script src="https://cdn.jsdelivr.net/npm/lz-string@1.4.4/libs/lz-string.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        h1 {
+            font-size: 2.4rem;
+            margin-bottom: 8px;
+        }
+        
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .current-date {
+            background-color: rgba(255, 255, 255, 0.15);
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 25px;
+        }
+        
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background-color: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+            margin-bottom: 25px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card-title {
+            font-size: 1.5rem;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .card-title i {
+            margin-right: 10px;
+            color: #6a11cb;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        @media (max-width: 600px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #444;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #6a11cb;
+            box-shadow: 0 0 0 2px rgba(106, 17, 203, 0.1);
+        }
+        
+        .radio-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .radio-option {
+            display: flex;
+            align-items: center;
+        }
+        
+        .radio-option input {
+            width: auto;
+            margin-right: 8px;
+        }
+        
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .checkbox-option {
+            display: flex;
+            align-items: center;
+            background-color: #f9f9f9;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #eee;
+        }
+        
+        .checkbox-option input {
+            width: auto;
+            margin-right: 8px;
+        }
+        
+        .specific-dates-input {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .date-input-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .date-input-row input {
+            flex-grow: 1;
+        }
+        
+        .btn-add-date {
+            background-color: #f0f0f0;
+            color: #666;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            margin-top: 5px;
+            width: 100%;
+        }
+        
+        .btn-add-date:hover {
+            background-color: #e0e0e0;
+        }
+        
+        .btn-remove-date {
+            background-color: #ffebee;
+            color: #e53935;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+        
+        .btn {
+            background: linear-gradient(to right, #6a11cb, #2575fc);
+            color: white;
+            border: none;
+            padding: 14px 25px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(106, 17, 203, 0.3);
+        }
+        
+        .btn-delete {
+            background: linear-gradient(to right, #ff416c, #ff4b2b);
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            width: auto;
+            margin-top: 0;
+        }
+        
+        .btn-edit {
+            background: linear-gradient(to right, #4CAF50, #45a049);
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            width: auto;
+            margin-top: 0;
+            margin-right: 8px;
+        }
+        
+        .btn-share {
+            background: linear-gradient(to right, #9C27B0, #673AB7);
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            width: auto;
+            margin-top: 0;
+        }
+        
+        .btn-import {
+            background: linear-gradient(to right, #2196F3, #1976D2);
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            width: auto;
+            margin-top: 0;
+        }
+        
+        .btn-export {
+            background: linear-gradient(to right, #FF9800, #FF5722);
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            width: auto;
+            margin-top: 0;
+        }
+        
+        .btn-notification {
+            background: linear-gradient(to right, #FF4081, #F50057);
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            width: auto;
+            margin-top: 0;
+        }
+        
+        .work-item {
+            background-color: white;
+            border-left: 5px solid #6a11cb;
+            border-radius: 8px;
+            padding: 18px;
+            margin-bottom: 15px;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .work-item:hover {
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .work-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+        
+        .work-title {
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: #2c3e50;
+            flex-grow: 1;
+        }
+        
+        .work-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .work-type {
+            background-color: #eef2ff;
+            color: #4f46e5;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-top: 5px;
+            display: inline-block;
+        }
+        
+        .work-details {
+            color: #666;
+            margin-bottom: 12px;
+            font-size: 0.95rem;
+        }
+        
+        .work-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: #888;
+            margin-top: 10px;
+        }
+        
+        .work-days {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        
+        .day-badge {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+        }
+        
+        .contact-badge {
+            background-color: #e3f2fd;
+            color: #1565c0;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            margin-top: 5px;
+            display: inline-block;
+        }
+        
+        .reminder-badge {
+            background-color: #ffebee;
+            color: #e53935;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        .urgent {
+            border-left-color: #e53935;
+        }
+        
+        .weekly {
+            border-left-color: #43a047;
+        }
+        
+        .custom {
+            border-left-color: #ff9800;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #888;
+        }
+        
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: #ddd;
+        }
+        
+        .reminders-section {
+            background-color: #fff8e1;
+            border-left: 5px solid #ffb300;
+        }
+        
+        .reminder-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #ffecb3;
+        }
+        
+        .reminder-item:last-child {
+            border-bottom: none;
+        }
+        
+        .reminder-icon {
+            background-color: #ffb300;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+        }
+        
+        .reminder-text {
+            flex-grow: 1;
+        }
+        
+        .reminder-time {
+            font-size: 0.85rem;
+            color: #ff8f00;
+            font-weight: 600;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            color: #777;
+            font-size: 0.9rem;
+            border-top: 1px solid #eee;
+        }
+        
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #4caf50;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            display: none;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .modal-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+        
+        .modal-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+        }
+        
+        .btn-cancel {
+            background: #f0f0f0;
+            color: #666;
+        }
+        
+        .btn-cancel:hover {
+            background: #e0e0e0;
+        }
+        
+        .days-input-group {
+            display: flex;
+            align-items: center;
+            margin-top: 10px;
+        }
+        
+        .days-input-group input {
+            width: 80px;
+            margin-right: 10px;
+        }
+        
+        .statistics {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #6a11cb;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #777;
+        }
+        
+        .share-section {
+            background-color: #e3f2fd;
+            border-left: 5px solid #2196F3;
+        }
+        
+        .notification-section {
+            background-color: #f3e5f5;
+            border-left: 5px solid #9C27B0;
+        }
+        
+        .notification-section .card-title {
+            color: #7B1FA2;
+        }
+        
+        .notification-section .card-title i {
+            color: #7B1FA2;
+        }
+        
+        .share-section .card-title {
+            color: #1565c0;
+        }
+        
+        .share-section .card-title i {
+            color: #1565c0;
+        }
+        
+        .share-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .share-link-container {
+            margin-top: 15px;
+        }
+        
+        .share-link-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            background-color: #f9f9f9;
+            margin-top: 10px;
+            user-select: all;
+        }
+        
+        .share-instructions {
+            background-color: #e8f5e9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 0.85rem;
+            color: #2e7d32;
+        }
+        
+        .share-instructions ol {
+            margin-left: 20px;
+            margin-top: 5px;
+        }
+        
+        .share-instructions li {
+            margin-bottom: 5px;
+        }
+        
+        .sync-status {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+        
+        .sync-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .sync-indicator.online {
+            background-color: #4caf50;
+        }
+        
+        .sync-indicator.offline {
+            background-color: #f44336;
+        }
+        
+        .last-sync {
+            font-size: 0.85rem;
+            color: #666;
+        }
+        
+        .notification-settings {
+            margin-top: 15px;
+        }
+        
+        .notification-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+        
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+        
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .toggle-slider {
+            background-color: #4CAF50;
+        }
+        
+        input:checked + .toggle-slider:before {
+            transform: translateX(26px);
+        }
+        
+        .notification-options {
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .notification-options.active {
+            display: block;
+        }
+        
+        .option-group {
+            margin-bottom: 15px;
+        }
+        
+        .option-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .option-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .option-row input[type="time"] {
+            width: auto;
+            flex: 1;
+        }
+        
+        .test-notification-btn {
+            background: linear-gradient(to right, #FF9800, #FF5722);
+            padding: 10px 20px;
+            border-radius: 6px;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+        
+        .notification-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+            font-size: 0.85rem;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        
+        .status-dot.enabled {
+            background-color: #4CAF50;
+        }
+        
+        .status-dot.disabled {
+            background-color: #f44336;
+        }
+        
+        .status-dot.pending {
+            background-color: #FF9800;
+        }
+        
+        .notification-history {
+            margin-top: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .notification-item {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+            font-size: 0.85rem;
+        }
+        
+        .notification-item:last-child {
+            border-bottom: none;
+        }
+        
+        .notification-time {
+            color: #666;
+            font-size: 0.8rem;
+        }
+        
+        .permission-guide {
+            background-color: #fff3cd;
+            border-left: 5px solid #ffc107;
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        
+        .permission-guide h4 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+        
+        .permission-steps {
+            margin-left: 20px;
+        }
+        
+        .permission-steps li {
+            margin-bottom: 5px;
+        }
+        
+        .auto-request-btn {
+            background: linear-gradient(to right, #2196F3, #1976D2);
+            padding: 10px 20px;
+            border-radius: 6px;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <div>
+                    <h1><i class="fas fa-tasks"></i> 工作追踪与提醒系统</h1>
+                    <p class="subtitle">支持桌面通知、数据分享和多设备同步</p>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <button class="btn-notification" onclick="requestNotificationPermission()" id="notificationBtn">
+                        <i class="fas fa-bell"></i> 启用桌面通知
+                    </button>
+                    <button class="btn-share" onclick="generateShareLink()">
+                        <i class="fas fa-share-alt"></i> 分享数据
+                    </button>
+                    <div class="current-date" id="currentDate"></div>
+                </div>
+            </div>
+        </header>
+        
+        <div class="main-content">
+            <div class="left-column">
+                <div class="card notification-section">
+                    <h2 class="card-title">
+                        <i class="fas fa-bell"></i> 桌面通知设置
+                        <span class="notification-status">
+                            <span class="status-dot" id="notificationStatusDot"></span>
+                            <span id="notificationStatusText">状态检测中...</span>
+                        </span>
+                    </h2>
+                    
+                    <!-- 权限引导提示 -->
+                    <div class="permission-guide" id="permissionGuide" style="display: none;">
+                        <h4><i class="fas fa-info-circle"></i> 启用桌面通知提醒</h4>
+                        <p>为了让工作提醒显示在桌面上，需要您授权通知权限：</p>
+                        <ol class="permission-steps">
+                            <li>点击下方"立即启用桌面通知"按钮</li>
+                            <li>浏览器会弹出权限请求窗口</li>
+                            <li>点击"允许"或"允许通知"</li>
+                            <li>完成后即可收到桌面提醒</li>
+                        </ol>
+                        <button class="auto-request-btn" onclick="requestNotificationPermission()">
+                            <i class="fas fa-bell"></i> 立即启用桌面通知
+                        </button>
+                    </div>
+                    
+                    <div class="notification-settings">
+                        <div class="notification-toggle">
+                            <span>启用桌面通知</span>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="notificationToggle" onchange="toggleNotificationSettings()">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        
+                        <div class="notification-options" id="notificationOptions">
+                            <div class="option-group">
+                                <label class="option-label">提醒时间设置：</label>
+                                <div class="option-row">
+                                    <input type="time" id="reminderTime" value="09:00">
+                                    <span>每日提醒时间</span>
+                                </div>
+                                <div class="option-row">
+                                    <input type="checkbox" id="weekendReminders" checked>
+                                    <label for="weekendReminders">周末也提醒</label>
+                                </div>
+                            </div>
+                            
+                            <div class="option-group">
+                                <label class="option-label">提醒类型：</label>
+                                <div class="option-row">
+                                    <input type="checkbox" id="urgentReminders" checked>
+                                    <label for="urgentReminders">紧急事项提醒</label>
+                                </div>
+                                <div class="option-row">
+                                    <input type="checkbox" id="dailyReminders" checked>
+                                    <label for="dailyReminders">每日提醒</label>
+                                </div>
+                                <div class="option-row">
+                                    <input type="checkbox" id="weeklyReminders" checked>
+                                    <label for="weeklyReminders">每周提醒</label>
+                                </div>
+                            </div>
+                            
+                            <button class="test-notification-btn" onclick="testDesktopNotification()">
+                                <i class="fas fa-bell"></i> 测试桌面通知
+                            </button>
+                            
+                            <button class="test-notification-btn" onclick="fixNotificationPermission()" style="background: linear-gradient(to right, #2196F3, #1976D2);">
+                                <i class="fas fa-wrench"></i> 修复通知权限
+                            </button>
+                            
+                            <div class="notification-history" id="notificationHistory">
+                                <!-- 通知历史记录将在这里显示 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card share-section">
+                    <h2 class="card-title">
+                        <i class="fas fa-sync-alt"></i> 数据同步
+                        <span class="sync-status">
+                            <span>
+                                <span class="sync-indicator online" id="syncIndicator"></span>
+                                <span id="syncStatus">在线</span>
+                            </span>
+                            <span class="last-sync" id="lastSync"></span>
+                        </span>
+                    </h2>
+                    
+                    <div class="share-buttons">
+                        <button class="btn-share" onclick="generateShareLink()">
+                            <i class="fas fa-share-alt"></i> 生成分享链接
+                        </button>
+                        <button class="btn-import" onclick="showImportModal()">
+                            <i class="fas fa-download"></i> 从链接导入
+                        </button>
+                        <button class="btn-export" onclick="exportData()">
+                            <i class="fas fa-file-export"></i> 导出数据
+                        </button>
+                    </div>
+                    
+                    <div class="share-instructions">
+                        <p><strong><i class="fas fa-info-circle"></i> 使用方法：</strong></p>
+                        <ol>
+                            <li><strong>生成分享链接</strong>：点击上方按钮，复制链接发给其他设备</li>
+                            <li><strong>导入数据</strong>：在其他设备上粘贴分享链接并导入</li>
+                            <li><strong>数据自动保存</strong>：所有数据会自动保存在您的浏览器中</li>
+                            <li><strong>离线使用</strong>：无网络时仍可正常使用，联网后分享即可同步</li>
+                        </ol>
+                    </div>
+                    
+                    <div class="share-link-container" id="shareLinkContainer" style="display: none;">
+                        <label>分享链接（复制发送给其他设备）：</label>
+                        <input type="text" class="share-link-input" id="shareLinkInput" readonly>
+                        <button class="btn" onclick="copyShareLink()" style="background: linear-gradient(to right, #4CAF50, #45a049); margin-top: 5px;">
+                            <i class="fas fa-copy"></i> 复制链接
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2 class="card-title"><i class="fas fa-plus-circle"></i> 新增工作追踪</h2>
+                    <form id="workForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="workTitle">工作标题 *</label>
+                                <input type="text" id="workTitle" placeholder="例如：追踪大型仪器使用记录" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="contactPerson">对接人</label>
+                                <input type="text" id="contactPerson" placeholder="例如：张三">
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="workDescription">工作描述</label>
+                            <textarea id="workDescription" rows="3" placeholder="详细描述此项工作的内容..."></textarea>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="projectCode">项目号/标识</label>
+                                <input type="text" id="projectCode" placeholder="例如：2025JC062202">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="priority">优先级</label>
+                                <select id="priority">
+                                    <option value="low">低</option>
+                                    <option value="medium" selected>中</option>
+                                    <option value="high">高</option>
+                                    <option value="urgent">紧急</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>提醒频率 *</label>
+                            <div class="radio-group">
+                                <div class="radio-option">
+                                    <input type="radio" id="daily" name="frequency" value="daily" checked>
+                                    <label for="daily">每日</label>
+                                </div>
+                                <div class="radio-option">
+                                    <input type="radio" id="weekly" name="frequency" value="weekly">
+                                    <label for="weekly">每周</label>
+                                </div>
+                                <div class="radio-option">
+                                    <input type="radio" id="customDays" name="frequency" value="customDays">
+                                    <label for="customDays">自定义天数</label>
+                                </div>
+                                <div class="radio-option">
+                                    <input type="radio" id="specificDays" name="frequency" value="specificDays">
+                                    <label for="specificDays">选择星期</label>
+                                </div>
+                                <div class="radio-option">
+                                    <input type="radio" id="specificDates" name="frequency" value="specificDates">
+                                    <label for="specificDates">特定日期</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group" id="customDaysGroup" style="display: none;">
+                            <label for="dayInterval">每几天提醒一次</label>
+                            <div class="days-input-group">
+                                <input type="number" id="dayInterval" min="1" max="365" value="2" placeholder="天数">
+                                <span>天</span>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group" id="specificDaysGroup" style="display: none;">
+                            <label>选择每周的提醒日期</label>
+                            <div class="checkbox-group">
+                                <div class="checkbox-option">
+                                    <input type="checkbox" id="day-mon" name="specificDays" value="1">
+                                    <label for="day-mon">周一</label>
+                                </div>
+                                <div class="checkbox-option">
+                                    <input type="checkbox" id="day-tue" name="specificDays" value="2">
+                                    <label for="day-tue">周二</label>
+                                </div>
+                                <div class="checkbox-option">
+                                    <input type="checkbox" id="day-wed" name="specificDays" value="3">
+                                    <label for="day-wed">周三</label>
+                                </div>
+                                <div class="checkbox-option">
+                                    <input type="checkbox" id="day-thu" name="specificDays" value="4">
+                                    <label for="day-thu">周四</label>
+                                </div>
+                                <div class="checkbox-option">
+                                    <input type="checkbox" id="day-fri" name="specificDays" value="5">
+                                    <label for="day-fri">周五</label>
+                                </div>
+                                <div class="checkbox-option">
+                                    <input type="checkbox" id="day-sat" name="specificDays" value="6">
+                                    <label for="day-sat">周六</label>
+                                </div>
+                                <div class="checkbox-option">
+                                    <input type="checkbox" id="day-sun" name="specificDays" value="0">
+                                    <label for="day-sun">周日</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group" id="specificDatesGroup" style="display: none;">
+                            <label>添加特定提醒日期</label>
+                            <div class="specific-dates-input" id="specificDatesContainer">
+                                <div class="date-input-row">
+                                    <input type="date" class="specific-date-input">
+                                    <button type="button" class="btn-remove-date" onclick="removeDateInput(this)">×</button>
+                                </div>
+                            </div>
+                            <button type="button" class="btn-add-date" onclick="addDateInput()">+ 添加日期</button>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="endDate">结束日期 *</label>
+                            <input type="date" id="endDate" required>
+                        </div>
+                        
+                        <button type="submit" class="btn" id="submitBtn">
+                            <i class="fas fa-save"></i> 添加工作追踪
+                        </button>
+                    </form>
+                </div>
+                
+                <div class="card reminders-section">
+                    <h2 class="card-title"><i class="fas fa-bell"></i> 今日提醒</h2>
+                    <div id="remindersList">
+                        <!-- 提醒将通过JavaScript动态添加 -->
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="statistics">
+                        <div class="stat-item">
+                            <div class="stat-value" id="totalWorks">0</div>
+                            <div class="stat-label">总工作数</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="todayReminders">0</div>
+                            <div class="stat-label">今日提醒</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="urgentWorks">0</div>
+                            <div class="stat-label">紧急事项</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="right-column">
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-list-check"></i> 进行中的工作追踪
+                        <span style="margin-left: auto; font-size: 0.9rem; color: #666;" id="workCount">(0 项)</span>
+                    </div>
+                    <div id="worksList">
+                        <!-- 工作项将通过JavaScript动态添加 -->
+                    </div>
+                    <div id="emptyState" class="empty-state">
+                        <i class="fas fa-clipboard-list"></i>
+                        <h3>暂无工作追踪</h3>
+                        <p>添加您的工作追踪事项，系统会按时提醒您</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>工作追踪与提醒系统 &copy; 2026 | 支持桌面通知、数据分享和多设备同步</p>
+            <p style="font-size: 0.8rem; margin-top: 5px;">使用URL分享技术，无需注册任何服务 | 桌面通知需要浏览器授权</p>
+        </footer>
+    </div>
+    
+    <!-- 删除确认模态框 -->
+    <div id="deleteModal" class="modal">
+        <div class="modal-content">
+            <h3 class="modal-title"><i class="fas fa-exclamation-triangle" style="color: #ff9800;"></i> 确认删除</h3>
+            <p>您确定要删除这个工作追踪吗？此操作无法撤销。</p>
+            <div class="modal-actions">
+                <button id="confirmDelete" class="btn btn-delete">确认删除</button>
+                <button id="cancelDelete" class="btn btn-cancel">取消</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 导入数据模态框 -->
+    <div id="importModal" class="modal">
+        <div class="modal-content">
+            <h3 class="modal-title"><i class="fas fa-download" style="color: #2196F3;"></i> 导入数据</h3>
+            <p>粘贴分享链接以导入数据：</p>
+            <textarea id="importLinkInput" placeholder="在此粘贴分享链接..." rows="3" style="width: 100%; margin-top: 10px; padding: 10px; border-radius: 6px; border: 1px solid #ddd;"></textarea>
+            <div class="modal-actions">
+                <button id="confirmImport" class="btn" style="background: linear-gradient(to right, #2196F3, #1976D2);">导入数据</button>
+                <button id="cancelImport" class="btn btn-cancel">取消</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 权限引导模态框 -->
+    <div id="permissionGuideModal" class="modal">
+        <div class="modal-content">
+            <h3 class="modal-title" style="color: #2196F3;">
+                <i class="fas fa-bell" style="color: #2196F3;"></i> 启用桌面通知提醒
+            </h3>
+            <div style="margin: 20px 0;">
+                <p><strong>想让工作提醒显示在桌面上吗？</strong></p>
+                <p>启用桌面通知后，即使浏览器最小化，也能收到工作提醒！</p>
+                <div style="background-color: #E3F2FD; padding: 15px; border-radius: 8px; margin: 15px 0;">
+                    <p><i class="fas fa-check-circle" style="color: #4CAF50;"></i> 设定时间自动提醒</p>
+                    <p><i class="fas fa-check-circle" style="color: #4CAF50;"></i> 紧急事项立即通知</p>
+                    <p><i class="fas fa-check-circle" style="color: #4CAF50;"></i> 浏览器后台也能接收</p>
+                </div>
+                <p><small>点击下方按钮启用，浏览器会弹出权限请求窗口</small></p>
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="requestNotificationPermission(); document.getElementById('permissionGuideModal').style.display = 'none';" style="background: linear-gradient(to right, #4CAF50, #45a049);">
+                    <i class="fas fa-bell"></i> 立即启用桌面通知
+                </button>
+                <button class="btn btn-cancel" onclick="document.getElementById('permissionGuideModal').style.display = 'none'; localStorage.setItem('notificationGuideShown', 'true');">
+                    暂时不需要
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="notification" class="notification">
+        <i class="fas fa-check-circle"></i> 工作已成功添加！
+    </div>
+
+    <script>
+        // ==================== 全局变量 ====================
+        let works = [];
+        let workToDelete = null;
+        let notificationTimer = null;
+        let notificationHistory = [];
+        let desktopNotificationEnabled = false;
+        let autoRequestShown = false;
+        
+        // ==================== 桌面通知功能 ====================
+        // 初始化通知系统（修改版）
+        function initNotificationSystem() {
+            checkNotificationPermission();
+            loadNotificationSettings();
+            updateNotificationStatus();
+            
+            // 新增：页面加载后自动检查并请求权限
+            setTimeout(() => {
+                if ('Notification' in window) {
+                    const permission = Notification.permission;
+                    
+                    if (permission === 'default' && !autoRequestShown) {
+                        // 显示引导提示
+                        showPermissionGuide();
+                        autoRequestShown = true;
+                    } else if (permission === 'granted') {
+                        // 权限已授予，开始定时器
+                        desktopNotificationEnabled = true;
+                        document.getElementById('notificationToggle').checked = true;
+                        toggleNotificationSettings();
+                        startNotificationTimer();
+                    }
+                }
+            }, 2000);
+            
+            // 检查是否有待发送的通知
+            checkPendingDesktopNotifications();
+            
+            // 页面可见性变化时重新检查通知
+            document.addEventListener('visibilitychange', function() {
+                if (!document.hidden && desktopNotificationEnabled) {
+                    checkAndSendDesktopReminders();
+                }
+            });
+        }
+        
+        // 显示权限引导
+        function showPermissionGuide() {
+            // 检查是否已经显示过引导
+            const guideShown = localStorage.getItem('notificationGuideShown');
+            
+            if (!guideShown && Notification.permission === 'default') {
+                // 显示卡片内的引导
+                document.getElementById('permissionGuide').style.display = 'block';
+                
+                // 延迟显示模态框引导
+                setTimeout(() => {
+                    if (Notification.permission === 'default') {
+                        document.getElementById('permissionGuideModal').style.display = 'flex';
+                    }
+                }, 3000);
+            }
+        }
+        
+        // 检查通知权限
+        function checkNotificationPermission() {
+            if (!('Notification' in window)) {
+                updateNotificationStatus('unsupported');
+                return false;
+            }
+            
+            const permission = Notification.permission;
+            
+            if (permission === 'granted') {
+                desktopNotificationEnabled = true;
+                updateNotificationStatus('granted');
+                return true;
+            } else if (permission === 'denied') {
+                updateNotificationStatus('denied');
+                return false;
+            } else {
+                updateNotificationStatus('default');
+                return false;
+            }
+        }
+        
+        // 请求通知权限（增强版）
+        function requestNotificationPermission() {
+            if (!('Notification' in window)) {
+                showNotification('您的浏览器不支持桌面通知功能', 'error');
+                return;
+            }
+            
+            // 检查当前权限状态
+            if (Notification.permission === 'granted') {
+                showNotification('桌面通知功能已经启用！', 'success');
+                desktopNotificationEnabled = true;
+                updateNotificationStatus('granted');
+                document.getElementById('notificationToggle').checked = true;
+                toggleNotificationSettings();
+                startNotificationTimer();
+                return;
+            }
+            
+            if (Notification.permission === 'denied') {
+                showNotification('您已拒绝桌面通知权限，请在浏览器设置中启用', 'error');
+                updateNotificationStatus('denied');
+                return;
+            }
+            
+            // 请求权限
+            Notification.requestPermission().then(permission => {
+                if (permission === 'granted') {
+                    showNotification('桌面通知功能已启用！您将在设定的时间收到提醒', 'success');
+                    desktopNotificationEnabled = true;
+                    updateNotificationStatus('granted');
+                    document.getElementById('notificationToggle').checked = true;
+                    toggleNotificationSettings();
+                    saveNotificationSettings();
+                    startNotificationTimer();
+                    
+                    // 隐藏引导提示
+                    document.getElementById('permissionGuide').style.display = 'none';
+                    document.getElementById('permissionGuideModal').style.display = 'none';
+                    
+                    // 标记已显示过引导
+                    localStorage.setItem('notificationGuideShown', 'true');
+                    
+                    // 立即测试一个通知
+                    setTimeout(() => {
+                        testDesktopNotification();
+                    }, 1000);
+                } else {
+                    showNotification('您拒绝了桌面通知权限', 'warning');
+                    desktopNotificationEnabled = false;
+                    updateNotificationStatus('denied');
+                    document.getElementById('permissionGuide').style.display = 'none';
+                }
+            }).catch(error => {
+                console.error('请求通知权限失败:', error);
+                showNotification('请求通知权限失败，请重试', 'error');
+            });
+        }
+        
+        // 修复通知权限
+        function fixNotificationPermission() {
+            if (!('Notification' in window)) {
+                showNotification('您的浏览器不支持桌面通知功能', 'error');
+                return;
+            }
+            
+            // 如果是被拒绝状态，指导用户手动修复
+            if (Notification.permission === 'denied') {
+                const fixInstructions = `
+                    <strong>通知权限已被拒绝，请按以下步骤修复：</strong>
+                    <ol>
+                        <li>点击浏览器地址栏左侧的锁形图标或"i"图标</li>
+                        <li>找到"通知"或"Notifications"设置</li>
+                        <li>将权限从"阻止"改为"允许"</li>
+                        <li>刷新页面后重试</li>
+                    </ol>
+                    <p><small>不同浏览器路径略有不同：</small></p>
+                    <ul>
+                        <li><strong>Chrome/Edge</strong>: 锁图标 → 站点设置 → 通知</li>
+                        <li><strong>Firefox</strong>: "i"图标 → 权限 → 通知</li>
+                        <li><strong>Safari</strong>: Safari → 偏好设置 → 网站 → 通知</li>
+                    </ul>
+                `;
+                
+                // 显示详细指导
+                const modal = document.createElement('div');
+                modal.className = 'modal';
+                modal.style.display = 'flex';
+                modal.innerHTML = `
+                    <div class="modal-content" style="max-width: 600px;">
+                        <h3 class="modal-title"><i class="fas fa-exclamation-triangle" style="color: #FF9800;"></i> 通知权限修复指南</h3>
+                        <div style="margin: 15px 0; max-height: 400px; overflow-y: auto;">
+                            ${fixInstructions}
+                        </div>
+                        <div class="modal-actions">
+                            <button class="btn" onclick="location.reload()" style="background: linear-gradient(to right, #4CAF50, #45a049);">刷新页面</button>
+                            <button class="btn btn-cancel" onclick="this.parentElement.parentElement.parentElement.remove()">关闭</button>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+                
+                return;
+            }
+            
+            // 如果权限是default，重新请求
+            if (Notification.permission === 'default') {
+                requestNotificationPermission();
+            } else {
+                showNotification('通知权限已启用', 'success');
+            }
+        }
+        
+        // 更新通知状态显示
+        function updateNotificationStatus(status) {
+            const statusDot = document.getElementById('notificationStatusDot');
+            const statusText = document.getElementById('notificationStatusText');
+            const toggle = document.getElementById('notificationToggle');
+            
+            if (!status) {
+                status = Notification.permission || 'default';
+            }
+            
+            switch(status) {
+                case 'granted':
+                    statusDot.className = 'status-dot enabled';
+                    statusText.textContent = '已启用';
+                    toggle.checked = true;
+                    desktopNotificationEnabled = true;
+                    break;
+                case 'denied':
+                    statusDot.className = 'status-dot disabled';
+                    statusText.textContent = '已禁用';
+                    toggle.checked = false;
+                    desktopNotificationEnabled = false;
+                    break;
+                case 'default':
+                    statusDot.className = 'status-dot pending';
+                    statusText.textContent = '等待授权';
+                    toggle.checked = false;
+                    desktopNotificationEnabled = false;
+                    break;
+                case 'unsupported':
+                    statusDot.className = 'status-dot disabled';
+                    statusText.textContent = '浏览器不支持';
+                    toggle.checked = false;
+                    desktopNotificationEnabled = false;
+                    break;
+            }
+            
+            // 显示/隐藏通知选项
+            toggleNotificationSettings();
+        }
+        
+        // 切换通知设置显示
+        function toggleNotificationSettings() {
+            const toggle = document.getElementById('notificationToggle');
+            const options = document.getElementById('notificationOptions');
+            
+            if (toggle.checked && desktopNotificationEnabled) {
+                options.classList.add('active');
+                saveNotificationSettings();
+            } else {
+                options.classList.remove('active');
+                desktopNotificationEnabled = false;
+                saveNotificationSettings();
+            }
+        }
+        
+        // 加载通知设置
+        function loadNotificationSettings() {
+            const settings = localStorage.getItem('workTrackerNotificationSettings');
+            if (settings) {
+                try {
+                    const parsed = JSON.parse(settings);
+                    
+                    if (parsed.enabled !== undefined) {
+                        desktopNotificationEnabled = parsed.enabled;
+                        document.getElementById('notificationToggle').checked = parsed.enabled;
+                    }
+                    
+                    if (parsed.reminderTime) {
+                        document.getElementById('reminderTime').value = parsed.reminderTime;
+                    }
+                    
+                    if (parsed.weekendReminders !== undefined) {
+                        document.getElementById('weekendReminders').checked = parsed.weekendReminders;
+                    }
+                    
+                    if (parsed.urgentReminders !== undefined) {
+                        document.getElementById('urgentReminders').checked = parsed.urgentReminders;
+                    }
+                    
+                    if (parsed.dailyReminders !== undefined) {
+                        document.getElementById('dailyReminders').checked = parsed.dailyReminders;
+                    }
+                    
+                    if (parsed.weeklyReminders !== undefined) {
+                        document.getElementById('weeklyReminders').checked = parsed.weeklyReminders;
+                    }
+                    
+                    if (parsed.history) {
+                        notificationHistory = parsed.history;
+                        updateNotificationHistory();
+                    }
+                } catch (e) {
+                    console.error('加载通知设置失败:', e);
+                }
+            }
+        }
+        
+        // 保存通知设置
+        function saveNotificationSettings() {
+            const settings = {
+                enabled: desktopNotificationEnabled,
+                reminderTime: document.getElementById('reminderTime').value,
+                weekendReminders: document.getElementById('weekendReminders').checked,
+                urgentReminders: document.getElementById('urgentReminders').checked,
+                dailyReminders: document.getElementById('dailyReminders').checked,
+                weeklyReminders: document.getElementById('weeklyReminders').checked,
+                history: notificationHistory.slice(-20) // 保存最近20条记录
+            };
+            
+            localStorage.setItem('workTrackerNotificationSettings', JSON.stringify(settings));
+        }
+        
+        // 开始通知定时器
+        function startNotificationTimer() {
+            if (notificationTimer) {
+                clearInterval(notificationTimer);
+            }
+            
+            // 每分钟检查一次
+            notificationTimer = setInterval(() => {
+                checkAndSendDesktopReminders();
+            }, 60000); // 60秒
+            
+            // 立即检查一次
+            checkAndSendDesktopReminders();
+        }
+        
+        // 检查并发送桌面提醒
+        function checkAndSendDesktopReminders() {
+            if (!desktopNotificationEnabled || !('Notification' in window) || Notification.permission !== 'granted') {
+                return;
+            }
+            
+            // 检查是否是周末
+            const today = new Date();
+            const dayOfWeek = today.getDay();
+            const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
+            
+            if (isWeekend && !document.getElementById('weekendReminders').checked) {
+                return;
+            }
+            
+            // 检查是否在设定的提醒时间内
+            const reminderTime = document.getElementById('reminderTime').value;
+            const [hours, minutes] = reminderTime.split(':').map(Number);
+            const nowHours = today.getHours();
+            const nowMinutes = today.getMinutes();
+            
+            // 如果在设定时间的±5分钟内，发送通知
+            if (Math.abs(nowHours - hours) <= 1 && Math.abs(nowMinutes - minutes) <= 5) {
+                sendDailyDesktopReminders();
+            }
+            
+            // 检查特定时间的提醒
+            checkSpecificTimeReminders();
+        }
+        
+        // 发送每日桌面提醒
+        function sendDailyDesktopReminders() {
+            const today = new Date();
+            const todayString = today.toISOString().split('T')[0];
+            const dayOfWeek = today.getDay();
+            
+            let remindersToSend = [];
+            
+            works.forEach(work => {
+                const endDate = new Date(work.endDate);
+                if (endDate < today) return;
+                
+                let shouldRemind = false;
+                let reminderType = '';
+                
+                // 检查不同类型的提醒设置
+                if (work.priority === 'urgent' && document.getElementById('urgentReminders').checked) {
+                    shouldRemind = true;
+                    reminderType = '紧急事项';
+                }
+                
+                switch(work.frequency) {
+                    case 'daily':
+                        if (document.getElementById('dailyReminders').checked) {
+                            shouldRemind = true;
+                            reminderType = '每日提醒';
+                        }
+                        break;
+                    case 'weekly':
+                        if (document.getElementById('weeklyReminders').checked && dayOfWeek === 1) {
+                            shouldRemind = true;
+                            reminderType = '每周一提醒';
+                        }
+                        break;
+                    case 'customDays':
+                        const createdDate = new Date(work.createdAt);
+                        const diffDays = Math.floor((today - createdDate) / (1000 * 60 * 60 * 24));
+                        if (diffDays % work.customDays === 0) {
+                            shouldRemind = true;
+                            reminderType = `每${work.customDays}天提醒`;
+                        }
+                        break;
+                    case 'specificDays':
+                        if (work.specificDays.includes(dayOfWeek)) {
+                            shouldRemind = true;
+                            reminderType = '特定星期提醒';
+                        }
+                        break;
+                    case 'specificDates':
+                        if (work.specificDates.includes(todayString)) {
+                            shouldRemind = true;
+                            reminderType = '特定日期提醒';
+                        }
+                        break;
+                }
+                
+                if (shouldRemind) {
+                    const daysLeft = Math.ceil((endDate - today) / (1000 * 60 * 60 * 24));
+                    
+                    remindersToSend.push({
+                        title: work.title,
+                        body: `${reminderType} | 对接人: ${work.contactPerson || '无'} | 剩余${daysLeft}天`,
+                        priority: work.priority,
+                        workId: work.id
+                    });
+                }
+            });
+            
+            // 发送通知
+            if (remindersToSend.length > 0) {
+                if (remindersToSend.length === 1) {
+                    const reminder = remindersToSend[0];
+                    sendDesktopNotification(reminder.title, reminder.body, reminder.priority);
+                } else {
+                    sendDesktopNotification(
+                        `您有${remindersToSend.length}个待办事项`,
+                        `今日有${remindersToSend.length}个工作需要处理，点击查看详情`,
+                        'medium'
+                    );
+                }
+            }
+        }
+        
+        // 检查特定时间提醒
+        function checkSpecificTimeReminders() {
+            // 这里可以添加特定时间的提醒逻辑
+            // 例如：每小时检查一次紧急事项
+        }
+        
+        // 发送桌面通知
+        function sendDesktopNotification(title, body, priority = 'medium') {
+            if (!desktopNotificationEnabled || !('Notification' in window) || Notification.permission !== 'granted') {
+                return;
+            }
+            
+            // 检查是否已经发送过相同内容的通知（避免重复）
+            const notificationKey = `${title}_${body}`;
+            const lastSent = localStorage.getItem(`notification_${notificationKey}`);
+            const now = Date.now();
+            
+            if (lastSent && (now - parseInt(lastSent)) < 3600000) { // 1小时内不重复发送
+                return;
+            }
+            
+            // 设置图标
+            let icon = 'https://cdn.jsdelivr.net/npm/emoji-datasource-apple/img/apple/64/1f4dd.png';
+            if (priority === 'urgent') {
+                icon = 'https://cdn.jsdelivr.net/npm/emoji-datasource-apple/img/apple/64/1f525.png';
+            } else if (priority === 'high') {
+                icon = 'https://cdn.jsdelivr.net/npm/emoji-datasource-apple/img/apple/64/1f514.png';
+            }
+            
+            const notification = new Notification(`📅 ${title}`, {
+                body: body,
+                icon: icon,
+                tag: 'work-reminder',
+                requireInteraction: true // 需要用户交互才消失
+            });
+            
+            // 记录通知发送时间
+            localStorage.setItem(`notification_${notificationKey}`, now.toString());
+            
+            // 添加到历史记录
+            addToNotificationHistory(title, body);
+            
+            // 点击通知时聚焦到页面
+            notification.onclick = function() {
+                window.focus();
+                notification.close();
+                
+                // 如果是特定工作，可以滚动到对应位置
+                // 这里可以根据workId实现跳转
+            };
+            
+            // 10秒后自动关闭
+            setTimeout(() => {
+                notification.close();
+            }, 10000);
+            
+            return notification;
+        }
+        
+        // 测试桌面通知
+        function testDesktopNotification() {
+            if (!('Notification' in window)) {
+                showNotification('您的浏览器不支持桌面通知功能', 'error');
+                return;
+            }
+            
+            if (Notification.permission !== 'granted') {
+                showNotification('请先启用桌面通知权限', 'warning');
+                return;
+            }
+            
+            sendDesktopNotification(
+                '测试桌面通知',
+                '这是一个测试通知，如果您看到此消息，说明桌面通知功能正常工作！',
+                'urgent'
+            );
+            
+            showNotification('测试通知已发送，请查看桌面右上角', 'success');
+        }
+        
+        // 添加到通知历史记录
+        function addToNotificationHistory(title, body) {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            
+            notificationHistory.unshift({
+                title: title,
+                body: body,
+                time: timeString,
+                timestamp: now.toISOString()
+            });
+            
+            // 只保留最近50条记录
+            if (notificationHistory.length > 50) {
+                notificationHistory = notificationHistory.slice(0, 50);
+            }
+            
+            updateNotificationHistory();
+            saveNotificationSettings();
+        }
+        
+        // 更新通知历史记录显示
+        function updateNotificationHistory() {
+            const historyContainer = document.getElementById('notificationHistory');
+            
+            if (notificationHistory.length === 0) {
+                historyContainer.innerHTML = '<div class="notification-item">暂无通知记录</div>';
+                return;
+            }
+            
+            historyContainer.innerHTML = '';
+            
+            notificationHistory.slice(0, 10).forEach(item => {
+                const itemElement = document.createElement('div');
+                itemElement.className = 'notification-item';
+                itemElement.innerHTML = `
+                    <div><strong>${item.title}</strong></div>
+                    <div>${item.body}</div>
+                    <div class="notification-time">${item.time}</div>
+                `;
+                historyContainer.appendChild(itemElement);
+            });
+        }
+        
+        // 检查待处理的桌面通知
+        function checkPendingDesktopNotifications() {
+            // 检查是否有今天应该发送但未发送的通知
+            const today = new Date().toISOString().split('T')[0];
+            const lastNotificationDate = localStorage.getItem('lastNotificationCheck');
+            
+            if (lastNotificationDate !== today) {
+                // 新的一天，重置通知限制
+                localStorage.setItem('lastNotificationCheck', today);
+            }
+        }
+        
+        // ==================== 基础功能 ====================
+        // 初始化当前日期
+        function initializeDate() {
+            const now = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('zh-CN', options);
+            
+            // 设置结束日期默认值为一周后
+            const nextWeek = new Date(now);
+            nextWeek.setDate(nextWeek.getDate() + 7);
+            const formattedDate = nextWeek.toISOString().split('T')[0];
+            document.getElementById('endDate').value = formattedDate;
+            document.getElementById('endDate').min = new Date().toISOString().split('T')[0];
+        }
+        
+        // 频率选择切换
+        const frequencyRadios = document.querySelectorAll('input[name="frequency"]');
+        const customDaysGroup = document.getElementById('customDaysGroup');
+        const specificDaysGroup = document.getElementById('specificDaysGroup');
+        const specificDatesGroup = document.getElementById('specificDatesGroup');
+        
+        frequencyRadios.forEach(radio => {
+            radio.addEventListener('change', function() {
+                if (this.value === 'customDays') {
+                    customDaysGroup.style.display = 'block';
+                    specificDaysGroup.style.display = 'none';
+                    specificDatesGroup.style.display = 'none';
+                } else if (this.value === 'specificDays') {
+                    customDaysGroup.style.display = 'none';
+                    specificDaysGroup.style.display = 'block';
+                    specificDatesGroup.style.display = 'none';
+                } else if (this.value === 'specificDates') {
+                    customDaysGroup.style.display = 'none';
+                    specificDaysGroup.style.display = 'none';
+                    specificDatesGroup.style.display = 'block';
+                } else {
+                    customDaysGroup.style.display = 'none';
+                    specificDaysGroup.style.display = 'none';
+                    specificDatesGroup.style.display = 'none';
+                }
+            });
+        });
+        
+        // 添加特定日期输入框
+        function addDateInput() {
+            const container = document.getElementById('specificDatesContainer');
+            const dateRow = document.createElement('div');
+            dateRow.className = 'date-input-row';
+            dateRow.innerHTML = `
+                <input type="date" class="specific-date-input">
+                <button type="button" class="btn-remove-date" onclick="removeDateInput(this)">×</button>
+            `;
+            container.appendChild(dateRow);
+        }
+        
+        // 移除特定日期输入框
+        function removeDateInput(button) {
+            const container = document.getElementById('specificDatesContainer');
+            if (container.children.length > 1) {
+                button.parentElement.remove();
+            }
+        }
+        
+        // ==================== 数据存储功能 ====================
+        // 加载本地数据
+        function loadLocalData() {
+            const savedWorks = localStorage.getItem('workTrackerWorks');
+            if (savedWorks) {
+                try {
+                    works = JSON.parse(savedWorks);
+                    console.log('从本地存储加载数据:', works.length, '条记录');
+                } catch (e) {
+                    console.error('加载数据失败:', e);
+                    works = [];
+                }
+            }
+            
+            // 检查URL中是否有分享数据
+            loadFromShareLink();
+            
+            renderWorks();
+            checkAndGenerateReminders();
+            updateStatistics();
+            updateLastSyncTime();
+        }
+        
+        // 保存数据到本地存储
+        function saveLocalData() {
+            localStorage.setItem('workTrackerWorks', JSON.stringify(works));
+            localStorage.setItem('workTrackerLastSave', new Date().toISOString());
+            updateLastSyncTime();
+        }
+        
+        // 更新最后同步时间
+        function updateLastSyncTime() {
+            const lastSave = localStorage.getItem('workTrackerLastSave');
+            const lastSyncElement = document.getElementById('lastSync');
+            
+            if (lastSave) {
+                const lastSaveDate = new Date(lastSave);
+                const now = new Date();
+                const diffMinutes = Math.floor((now - lastSaveDate) / (1000 * 60));
+                
+                let timeText = '';
+                if (diffMinutes < 1) {
+                    timeText = '刚刚';
+                } else if (diffMinutes < 60) {
+                    timeText = `${diffMinutes}分钟前`;
+                } else if (diffMinutes < 1440) {
+                    timeText = `${Math.floor(diffMinutes / 60)}小时前`;
+                } else {
+                    timeText = `${Math.floor(diffMinutes / 1440)}天前`;
+                }
+                
+                lastSyncElement.textContent = `最后保存: ${timeText}`;
+            } else {
+                lastSyncElement.textContent = '未保存';
+            }
+        }
+        
+        // ==================== 数据分享功能 ====================
+        // 生成分享链接
+        function generateShareLink() {
+            if (works.length === 0) {
+                showNotification('暂无数据可分享', 'warning');
+                return;
+            }
+            
+            // 准备数据
+            const data = {
+                works: works,
+                timestamp: new Date().toISOString(),
+                count: works.length
+            };
+            
+            // 压缩数据
+            const jsonString = JSON.stringify(data);
+            const compressed = LZString.compressToEncodedURIComponent(jsonString);
+            
+            // 生成分享链接
+            const baseUrl = window.location.origin + window.location.pathname;
+            const shareLink = `${baseUrl}?share=${compressed}`;
+            
+            // 显示分享链接
+            const shareLinkContainer = document.getElementById('shareLinkContainer');
+            const shareLinkInput = document.getElementById('shareLinkInput');
+            
+            shareLinkInput.value = shareLink;
+            shareLinkContainer.style.display = 'block';
+            
+            // 自动复制到剪贴板
+            copyShareLink();
+        }
+        
+        // 复制分享链接
+        function copyShareLink() {
+            const shareLinkInput = document.getElementById('shareLinkInput');
+            shareLinkInput.select();
+            shareLinkInput.setSelectionRange(0, 99999);
+            
+            try {
+                navigator.clipboard.writeText(shareLinkInput.value).then(() => {
+                    showNotification('分享链接已复制到剪贴板！发送到其他设备即可同步', 'success');
+                }).catch(err => {
+                    document.execCommand('copy');
+                    showNotification('分享链接已复制到剪贴板！发送到其他设备即可同步', 'success');
+                });
+            } catch (error) {
+                showNotification('复制失败，请手动选择并复制链接', 'error');
+            }
+        }
+        
+        // 从分享链接加载数据
+        function loadFromShareLink() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const shareParam = urlParams.get('share');
+            
+            if (shareParam) {
+                try {
+                    // 解压数据
+                    const decompressed = LZString.decompressFromEncodedURIComponent(shareParam);
+                    const data = JSON.parse(decompressed);
+                    
+                    // 确认是否导入
+                    if (confirm(`是否导入${data.count}条工作记录？这将覆盖当前数据。`)) {
+                        works = data.works || [];
+                        saveLocalData();
+                        renderWorks();
+                        checkAndGenerateReminders();
+                        
+                        // 清除URL参数
+                        window.history.replaceState({}, document.title, window.location.pathname);
+                        
+                        showNotification(`成功导入${data.count}条工作记录！`, 'success');
+                        
+                        // 如果有新数据，发送桌面通知
+                        if (desktopNotificationEnabled && data.count > 0) {
+                            setTimeout(() => {
+                                sendDesktopNotification(
+                                    '数据导入成功',
+                                    `成功导入${data.count}条工作记录`,
+                                    'medium'
+                                );
+                            }, 1000);
+                        }
+                    }
+                } catch (error) {
+                    console.error('加载分享数据失败:', error);
+                    showNotification('分享链接无效或已过期', 'error');
+                }
+            }
+        }
+        
+        // 显示导入模态框
+        function showImportModal() {
+            document.getElementById('importModal').style.display = 'flex';
+        }
+        
+        // 从链接导入数据
+        function importFromLink() {
+            const importLinkInput = document.getElementById('importLinkInput');
+            const link = importLinkInput.value.trim();
+            
+            if (!link) {
+                showNotification('请输入分享链接', 'error');
+                return;
+            }
+            
+            try {
+                const url = new URL(link);
+                const shareParam = url.searchParams.get('share');
+                
+                if (!shareParam) {
+                    throw new Error('无效的分享链接');
+                }
+                
+                const decompressed = LZString.decompressFromEncodedURIComponent(shareParam);
+                const data = JSON.parse(decompressed);
+                
+                if (!data.works || !Array.isArray(data.works)) {
+                    throw new Error('数据格式错误');
+                }
+                
+                if (confirm(`是否导入${data.works.length}条工作记录？这将覆盖当前数据。`)) {
+                    works = data.works;
+                    saveLocalData();
+                    renderWorks();
+                    checkAndGenerateReminders();
+                    
+                    document.getElementById('importModal').style.display = 'none';
+                    importLinkInput.value = '';
+                    
+                    showNotification(`成功导入${data.works.length}条工作记录！`, 'success');
+                    
+                    // 如果有新数据，发送桌面通知
+                    if (desktopNotificationEnabled && data.works.length > 0) {
+                        setTimeout(() => {
+                            sendDesktopNotification(
+                                '数据导入成功',
+                                `成功导入${data.works.length}条工作记录`,
+                                'medium'
+                            );
+                        }, 1000);
+                    }
+                }
+            } catch (error) {
+                console.error('导入失败:', error);
+                showNotification('分享链接无效或格式错误', 'error');
+            }
+        }
+        
+        // 导出数据为JSON文件
+        function exportData() {
+            if (works.length === 0) {
+                showNotification('暂无数据可导出', 'warning');
+                return;
+            }
+            
+            const data = {
+                works: works,
+                timestamp: new Date().toISOString(),
+                count: works.length
+            };
+            
+            const jsonString = JSON.stringify(data, null, 2);
+            const blob = new Blob([jsonString], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `工作追踪数据_${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showNotification('数据已导出为JSON文件', 'success');
+        }
+        
+        // ==================== 工作管理功能 ====================
+        // 更新统计信息
+        function updateStatistics() {
+            const today = new Date();
+            const todayString = today.toISOString().split('T')[0];
+            const dayOfWeek = today.getDay();
+            
+            let todayReminders = 0;
+            works.forEach(work => {
+                const endDate = new Date(work.endDate);
+                if (endDate < today) return;
+                
+                let shouldRemind = false;
+                
+                switch(work.frequency) {
+                    case 'daily':
+                        shouldRemind = true;
+                        break;
+                    case 'weekly':
+                        shouldRemind = dayOfWeek === 1;
+                        break;
+                    case 'customDays':
+                        const createdDate = new Date(work.createdAt);
+                        const diffDays = Math.floor((today - createdDate) / (1000 * 60 * 60 * 24));
+                        shouldRemind = diffDays % work.customDays === 0;
+                        break;
+                    case 'specificDays':
+                        shouldRemind = work.specificDays.includes(dayOfWeek);
+                        break;
+                    case 'specificDates':
+                        shouldRemind = work.specificDates.includes(todayString);
+                        break;
+                }
+                
+                if (shouldRemind) todayReminders++;
+            });
+            
+            const urgentWorks = works.filter(work => {
+                const endDate = new Date(work.endDate);
+                const daysLeft = Math.ceil((endDate - today) / (1000 * 60 * 60 * 24));
+                return daysLeft <= 3 || work.priority === 'urgent';
+            }).length;
+            
+            document.getElementById('totalWorks').textContent = works.length;
+            document.getElementById('todayReminders').textContent = todayReminders;
+            document.getElementById('urgentWorks').textContent = urgentWorks;
+        }
+        
+        // 渲染工作列表
+        function renderWorks() {
+            const worksList = document.getElementById('worksList');
+            const emptyState = document.getElementById('emptyState');
+            const workCount = document.getElementById('workCount');
+            
+            if (works.length === 0) {
+                worksList.innerHTML = '';
+                emptyState.style.display = 'block';
+                workCount.textContent = '(0 项)';
+                return;
+            }
+            
+            emptyState.style.display = 'none';
+            workCount.textContent = `(${works.length} 项)`;
+            
+            const priorityOrder = { 'urgent': 0, 'high': 1, 'medium': 2, 'low': 3 };
+            const sortedWorks = [...works].sort((a, b) => {
+                if (priorityOrder[a.priority] !== priorityOrder[b.priority]) {
+                    return priorityOrder[a.priority] - priorityOrder[b.priority];
+                }
+                return new Date(a.endDate) - new Date(b.endDate);
+            });
+            
+            worksList.innerHTML = '';
+            
+            sortedWorks.forEach(work => {
+                const workItem = document.createElement('div');
+                workItem.className = 'work-item';
+                workItem.dataset.id = work.id;
+                
+                const endDate = new Date(work.endDate);
+                const today = new Date();
+                const daysLeft = Math.ceil((endDate - today) / (1000 * 60 * 60 * 24));
+                
+                if (daysLeft <= 3 || work.priority === 'urgent') {
+                    workItem.classList.add('urgent');
+                } else if (work.frequency === 'weekly') {
+                    workItem.classList.add('weekly');
+                } else if (work.frequency === 'customDays' || work.frequency === 'specificDays' || work.frequency === 'specificDates') {
+                    workItem.classList.add('custom');
+                }
+                
+                let frequencyText = '';
+                let dayBadges = '';
+                
+                switch(work.frequency) {
+                    case 'daily': 
+                        frequencyText = '每日';
+                        break;
+                    case 'weekly': 
+                        frequencyText = '每周';
+                        break;
+                    case 'customDays': 
+                        frequencyText = `每${work.customDays}天`;
+                        dayBadges = `<div class="day-badge">${work.customDays}天周期</div>`;
+                        break;
+                    case 'specificDays': 
+                        frequencyText = '每周特定日期';
+                        const dayNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+                        const selectedDays = work.specificDays.sort((a, b) => a - b);
+                        dayBadges = '<div class="work-days">';
+                        selectedDays.forEach(day => {
+                            dayBadges += `<div class="day-badge">${dayNames[day]}</div>`;
+                        });
+                        dayBadges += '</div>';
+                        break;
+                    case 'specificDates':
+                        frequencyText = '特定日期';
+                        dayBadges = '<div class="work-days">';
+                        work.specificDates.forEach(date => {
+                            dayBadges += `<div class="day-badge">${formatDate(date, true)}</div>`;
+                        });
+                        dayBadges += '</div>';
+                        break;
+                }
+                
+                const projectCodeDisplay = work.projectCode ? `项目号：${work.projectCode}` : '';
+                const contactDisplay = work.contactPerson ? `<div class="contact-badge">对接人：${work.contactPerson}</div>` : '';
+                
+                const priorityText = { 'low': '低', 'medium': '中', 'high': '高', 'urgent': '紧急' };
+                const priorityColor = getPriorityColor(work.priority);
+                const priorityDisplay = `<div class="work-type" style="background-color: ${priorityColor}">${priorityText[work.priority]}</div>`;
+                
+                workItem.innerHTML = `
+                    <div class="work-header">
+                        <div>
+                            <div class="work-title">${work.title}</div>
+                            ${priorityDisplay}
+                        </div>
+                        <div class="work-actions">
+                            <button class="btn btn-edit" onclick="editWork(${work.id})">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-delete" onclick="confirmDelete(${work.id})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="work-details">
+                        <p>${work.description}</p>
+                        <p>${projectCodeDisplay}</p>
+                        ${contactDisplay}
+                    </div>
+                    ${dayBadges}
+                    <div class="work-meta">
+                        <div>频率：${frequencyText} | 结束：${formatDate(work.endDate)}</div>
+                        <div class="reminder-badge">剩余 ${daysLeft > 0 ? daysLeft : 0} 天</div>
+                    </div>
+                `;
+                
+                worksList.appendChild(workItem);
+            });
+        }
+        
+        // 获取优先级颜色
+        function getPriorityColor(priority) {
+            switch(priority) {
+                case 'low': return '#e8f5e9';
+                case 'medium': return '#e3f2fd';
+                case 'high': return '#fff3e0';
+                case 'urgent': return '#ffebee';
+                default: return '#eef2ff';
+            }
+        }
+        
+        // 编辑工作项
+        function editWork(id) {
+            const work = works.find(w => w.id === id);
+            if (!work) return;
+            
+            document.getElementById('workTitle').value = work.title;
+            document.getElementById('workDescription').value = work.description;
+            document.getElementById('projectCode').value = work.projectCode;
+            document.getElementById('contactPerson').value = work.contactPerson;
+            document.getElementById('priority').value = work.priority;
+            document.getElementById('endDate').value = work.endDate;
+            
+            const frequencyRadio = document.querySelector(`input[name="frequency"][value="${work.frequency}"]`);
+            if (frequencyRadio) {
+                frequencyRadio.checked = true;
+                frequencyRadio.dispatchEvent(new Event('change'));
+            }
+            
+            if (work.frequency === 'customDays' && work.customDays) {
+                document.getElementById('dayInterval').value = work.customDays;
+            }
+            
+            if (work.frequency === 'specificDays' && work.specificDays.length > 0) {
+                const checkboxes = document.querySelectorAll('input[name="specificDays"]');
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = work.specificDays.includes(parseInt(checkbox.value));
+                });
+            }
+            
+            if (work.frequency === 'specificDates' && work.specificDates.length > 0) {
+                const container = document.getElementById('specificDatesContainer');
+                container.innerHTML = '';
+                work.specificDates.forEach(date => {
+                    const dateRow = document.createElement('div');
+                    dateRow.className = 'date-input-row';
+                    dateRow.innerHTML = `
+                        <input type="date" class="specific-date-input" value="${date}">
+                        <button type="button" class="btn-remove-date" onclick="removeDateInput(this)">×</button>
+                    `;
+                    container.appendChild(dateRow);
+                });
+            }
+            
+            works = works.filter(w => w.id !== id);
+            saveLocalData();
+            renderWorks();
+            
+            showNotification(`已加载工作"${work.title}"到编辑表单`, 'info');
+            document.getElementById('workTitle').scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // 确认删除工作项
+        function confirmDelete(id) {
+            workToDelete = id;
+            document.getElementById('deleteModal').style.display = 'flex';
+        }
+        
+        // 显示通知
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            const icon = type === 'success' ? 'fa-check-circle' : 
+                        type === 'error' ? 'fa-exclamation-circle' : 
+                        type === 'info' ? 'fa-info-circle' : 'fa-bell';
+            
+            const bgColor = type === 'success' ? '#4caf50' : 
+                           type === 'error' ? '#f44336' : 
+                           type === 'info' ? '#2196F3' : '#FF9800';
+            
+            notification.innerHTML = `<i class="fas ${icon}"></i> ${message}`;
+            notification.style.backgroundColor = bgColor;
+            notification.style.display = 'block';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+        
+        // 格式化日期
+        function formatDate(dateString, short = false) {
+            const date = new Date(dateString);
+            if (short) {
+                return date.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
+            }
+            return date.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
+        }
+        
+        // 检查并生成提醒
+        function checkAndGenerateReminders() {
+            const today = new Date();
+            const todayString = today.toISOString().split('T')[0];
+            const dayOfWeek = today.getDay();
+            
+            const remindersList = document.getElementById('remindersList');
+            remindersList.innerHTML = '';
+            
+            let hasReminders = false;
+            
+            works.forEach(work => {
+                const endDate = new Date(work.endDate);
+                if (endDate < today) return;
+                
+                let shouldRemind = false;
+                let reminderText = '';
+                
+                switch(work.frequency) {
+                    case 'daily':
+                        shouldRemind = true;
+                        reminderText = '每日';
+                        break;
+                    case 'weekly':
+                        shouldRemind = dayOfWeek === 1;
+                        reminderText = '每周一';
+                        break;
+                    case 'customDays':
+                        const createdDate = new Date(work.createdAt);
+                        const diffDays = Math.floor((today - createdDate) / (1000 * 60 * 60 * 24));
+                        shouldRemind = diffDays % work.customDays === 0;
+                        reminderText = `每${work.customDays}天`;
+                        break;
+                    case 'specificDays':
+                        shouldRemind = work.specificDays.includes(dayOfWeek);
+                        const dayNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+                        const dayNamesList = work.specificDays.sort((a, b) => a - b).map(d => dayNames[d]).join(', ');
+                        reminderText = `每周 ${dayNamesList}`;
+                        break;
+                    case 'specificDates':
+                        shouldRemind = work.specificDates.includes(todayString);
+                        reminderText = '特定日期';
+                        break;
+                }
+                
+                if (shouldRemind) {
+                    hasReminders = true;
+                    const reminderItem = document.createElement('div');
+                    reminderItem.className = 'reminder-item';
+                    
+                    let iconClass = 'fas fa-tasks';
+                    if (work.title.includes('仪器')) iconClass = 'fas fa-flask';
+                    if (work.title.includes('指标') || work.title.includes('进度')) iconClass = 'fas fa-chart-line';
+                    if (work.title.includes('安全')) iconClass = 'fas fa-shield-alt';
+                    if (work.title.includes('报告')) iconClass = 'fas fa-file-alt';
+                    if (work.title.includes('会议')) iconClass = 'fas fa-users';
+                    
+                    const contactInfo = work.contactPerson ? `对接人：${work.contactPerson}` : '';
+                    
+                    reminderItem.innerHTML = `
+                        <div class="reminder-icon">
+                            <i class="${iconClass}"></i>
+                        </div>
+                        <div class="reminder-text">
+                            <strong>${work.title}</strong>
+                            <p>${work.projectCode ? `项目号：${work.projectCode}` : work.description}</p>
+                            <small>${contactInfo}</small>
+                        </div>
+                        <div class="reminder-time">${reminderText}</div>
+                    `;
+                    
+                    remindersList.appendChild(reminderItem);
+                }
+            });
+            
+            if (!hasReminders) {
+                remindersList.innerHTML = `
+                    <div class="empty-state" style="padding: 20px;">
+                        <i class="fas fa-bell-slash"></i>
+                        <p>今日暂无提醒</p>
+                    </div>
+                `;
+            }
+            
+            updateStatistics();
+        }
+        
+        // 处理表单提交
+        document.getElementById('workForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const title = document.getElementById('workTitle').value.trim();
+            const description = document.getElementById('workDescription').value.trim();
+            const projectCode = document.getElementById('projectCode').value.trim();
+            const contactPerson = document.getElementById('contactPerson').value.trim();
+            const priority = document.getElementById('priority').value;
+            const frequency = document.querySelector('input[name="frequency"]:checked').value;
+            const endDate = document.getElementById('endDate').value;
+            
+            if (!title) {
+                showNotification('请填写工作标题', 'error');
+                return;
+            }
+            
+            if (!endDate) {
+                showNotification('请选择结束日期', 'error');
+                return;
+            }
+            
+            let customDays = null;
+            let specificDays = [];
+            let specificDates = [];
+            
+            if (frequency === 'customDays') {
+                customDays = parseInt(document.getElementById('dayInterval').value) || 2;
+            } else if (frequency === 'specificDays') {
+                const selectedCheckboxes = document.querySelectorAll('input[name="specificDays"]:checked');
+                if (selectedCheckboxes.length === 0) {
+                    showNotification('请至少选择一个星期日期', 'error');
+                    return;
+                }
+                specificDays = Array.from(selectedCheckboxes).map(cb => parseInt(cb.value));
+            } else if (frequency === 'specificDates') {
+                const dateInputs = document.querySelectorAll('.specific-date-input');
+                specificDates = Array.from(dateInputs).map(input => input.value).filter(date => date);
+                if (specificDates.length === 0) {
+                    showNotification('请至少添加一个特定日期', 'error');
+                    return;
+                }
+            }
+            
+            const newWork = {
+                id: works.length > 0 ? Math.max(...works.map(w => w.id)) + 1 : 1,
+                title,
+                description,
+                projectCode,
+                contactPerson,
+                priority,
+                frequency,
+                customDays,
+                specificDays,
+                specificDates,
+                endDate,
+                createdAt: new Date().toISOString(),
+                lastReminded: null
+            };
+            
+            works.push(newWork);
+            saveLocalData();
+            renderWorks();
+            
+            document.getElementById('workTitle').value = '';
+            document.getElementById('workDescription').value = '';
+            document.getElementById('projectCode').value = '';
+            document.getElementById('contactPerson').value = '';
+            document.getElementById('priority').value = 'medium';
+            
+            customDaysGroup.style.display = 'none';
+            specificDaysGroup.style.display = 'none';
+            specificDatesGroup.style.display = 'none';
+            document.getElementById('daily').checked = true;
+            
+            const dateContainer = document.getElementById('specificDatesContainer');
+            dateContainer.innerHTML = `
+                <div class="date-input-row">
+                    <input type="date" class="specific-date-input">
+                    <button type="button" class="btn-remove-date" onclick="removeDateInput(this)">×</button>
+                </div>
+            `;
+            
+            showNotification(`工作"${title}"已成功添加！`);
+            checkAndGenerateReminders();
+            
+            // 如果是紧急事项，立即发送桌面通知
+            if (desktopNotificationEnabled && priority === 'urgent') {
+                setTimeout(() => {
+                    sendDesktopNotification(
+                        '⚠️ 新增紧急事项',
+                        `"${title}" 已添加为紧急事项，请及时处理`,
+                        'urgent'
+                    );
+                }, 500);
+            }
+        });
+        
+        // 处理删除确认
+        document.getElementById('confirmDelete').addEventListener('click', function() {
+            if (workToDelete !== null) {
+                const work = works.find(w => w.id === workToDelete);
+                const workTitle = work ? work.title : '';
+                
+                works = works.filter(w => w.id !== workToDelete);
+                saveLocalData();
+                renderWorks();
+                
+                document.getElementById('deleteModal').style.display = 'none';
+                workToDelete = null;
+                
+                showNotification(`工作"${workTitle}"已成功删除！`);
+                checkAndGenerateReminders();
+            }
+        });
+        
+        // 处理导入确认
+        document.getElementById('confirmImport').addEventListener('click', function() {
+            importFromLink();
+        });
+        
+        // 处理导入取消
+        document.getElementById('cancelImport').addEventListener('click', function() {
+            document.getElementById('importModal').style.display = 'none';
+            document.getElementById('importLinkInput').value = '';
+        });
+        
+        // 点击模态框外部关闭
+        window.addEventListener('click', function(e) {
+            const deleteModal = document.getElementById('deleteModal');
+            const importModal = document.getElementById('importModal');
+            const permissionGuideModal = document.getElementById('permissionGuideModal');
+            
+            if (e.target === deleteModal) {
+                deleteModal.style.display = 'none';
+                workToDelete = null;
+            }
+            
+            if (e.target === importModal) {
+                importModal.style.display = 'none';
+                document.getElementById('importLinkInput').value = '';
+            }
+            
+            if (e.target === permissionGuideModal) {
+                permissionGuideModal.style.display = 'none';
+                localStorage.setItem('notificationGuideShown', 'true');
+            }
+        });
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeDate();
+            loadLocalData();
+            initNotificationSystem();
+            
+            // 检查URL中是否有分享数据
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('share')) {
+                setTimeout(() => {
+                    loadFromShareLink();
+                }, 500);
+            }
+            
+            // 更新网络状态
+            updateNetworkStatus();
+            window.addEventListener('online', updateNetworkStatus);
+            window.addEventListener('offline', updateNetworkStatus);
+            
+            console.log("工作追踪系统已加载！支持桌面通知和数据分享功能。");
+        });
+        
+        // 更新网络状态
+        function updateNetworkStatus() {
+            const syncIndicator = document.getElementById('syncIndicator');
+            const syncStatus = document.getElementById('syncStatus');
+            
+            if (navigator.onLine) {
+                syncIndicator.className = 'sync-indicator online';
+                syncStatus.textContent = '在线';
+            } else {
+                syncIndicator.className = 'sync-indicator offline';
+                syncStatus.textContent = '离线';
+            }
+        }
+    </script>
+</body>
+</html>
